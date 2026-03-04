@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lecture 6 – Banking Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #1a2744;
+    --gold: #c9a84c;
+    --light: #f4f1eb;
+    --white: #ffffff;
+    --correct: #2e7d52;
+    --wrong: #b93232;
+    --mid: #3d5080;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Source Sans 3', sans-serif;
+    background: var(--navy);
+    color: var(--white);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 30px 16px 60px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 36px;
+  }
+  header .label {
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 8px;
+  }
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(22px, 4vw, 36px);
+    line-height: 1.2;
+    color: var(--white);
+  }
+  header p {
+    margin-top: 10px;
+    font-size: 14px;
+    color: rgba(255,255,255,0.55);
+  }
+
+  /* Progress bar */
+  .progress-wrap {
+    width: 100%;
+    max-width: 700px;
+    margin-bottom: 28px;
+  }
+  .progress-info {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: rgba(255,255,255,0.5);
+    margin-bottom: 8px;
+  }
+  .progress-track {
+    background: rgba(255,255,255,0.12);
+    border-radius: 100px;
+    height: 6px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold), #e8c56e);
+    border-radius: 100px;
+    transition: width 0.5s ease;
+    width: 0%;
+  }
+
+  /* Card */
+  .card {
+    background: #ffffff0d;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 36px 40px;
+    max-width: 700px;
+    width: 100%;
+    backdrop-filter: blur(4px);
+  }
+  .q-number {
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 14px;
+  }
+  .q-text {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(16px, 2.4vw, 21px);
+    line-height: 1.5;
+    margin-bottom: 28px;
+    color: #f0ece2;
+  }
+
+  /* Options */
+  .options { display: flex; flex-direction: column; gap: 12px; }
+  .option {
+    background: rgba(255,255,255,0.06);
+    border: 1.5px solid rgba(255,255,255,0.15);
+    border-radius: 10px;
+    padding: 14px 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 15px;
+    color: rgba(255,255,255,0.88);
+    transition: background 0.2s, border-color 0.2s, transform 0.1s;
+    user-select: none;
+  }
+  .option:hover:not(.disabled) {
+    background: rgba(201,168,76,0.12);
+    border-color: var(--gold);
+    transform: translateX(4px);
+  }
+  .option .badge {
+    min-width: 30px; height: 30px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.08);
+    border: 1.5px solid rgba(255,255,255,0.2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 600; color: var(--gold);
+    transition: background 0.2s, border-color 0.2s;
+  }
+  .option.correct {
+    background: rgba(46,125,82,0.22);
+    border-color: #4caf7d;
+    color: #a8f0c6;
+  }
+  .option.correct .badge { background: #2e7d52; border-color: #4caf7d; color: #fff; }
+  .option.wrong {
+    background: rgba(185,50,50,0.22);
+    border-color: #e57373;
+    color: #ffb3b3;
+  }
+  .option.wrong .badge { background: #b93232; border-color: #e57373; color: #fff; }
+  .option.disabled { cursor: default; }
+
+  /* Feedback */
+  .feedback {
+    margin-top: 20px;
+    padding: 14px 18px;
+    border-radius: 10px;
+    font-size: 14px;
+    line-height: 1.6;
+    display: none;
+    animation: fadeIn 0.3s ease;
+  }
+  .feedback.show { display: block; }
+  .feedback.correct-fb { background: rgba(46,125,82,0.2); border-left: 3px solid #4caf7d; color: #a8f0c6; }
+  .feedback.wrong-fb  { background: rgba(185,50,50,0.2);  border-left: 3px solid #e57373; color: #ffb3b3; }
+
+  /* Nav buttons */
+  .nav { display: flex; justify-content: flex-end; margin-top: 30px; }
+  .btn {
+    background: var(--gold);
+    color: var(--navy);
+    border: none;
+    border-radius: 8px;
+    padding: 12px 28px;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: 'Source Sans 3', sans-serif;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+    display: none;
+  }
+  .btn:hover { opacity: 0.88; transform: translateY(-1px); }
+  .btn.show { display: inline-flex; align-items: center; gap: 8px; }
+
+  /* Results */
+  .results {
+    display: none;
+    text-align: center;
+    max-width: 700px;
+    width: 100%;
+  }
+  .results.show { display: block; }
+  .score-ring {
+    width: 140px; height: 140px;
+    border-radius: 50%;
+    border: 6px solid var(--gold);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    margin: 0 auto 24px;
+    background: rgba(201,168,76,0.08);
+  }
+  .score-big { font-family: 'Playfair Display', serif; font-size: 48px; color: var(--gold); line-height: 1; }
+  .score-label { font-size: 12px; color: rgba(255,255,255,0.45); letter-spacing: 0.1em; text-transform: uppercase; }
+  .results h2 { font-family: 'Playfair Display', serif; font-size: 28px; margin-bottom: 10px; }
+  .results p { color: rgba(255,255,255,0.55); font-size: 15px; margin-bottom: 30px; }
+
+  .review { margin-top: 32px; text-align: left; display: flex; flex-direction: column; gap: 16px; }
+  .review-item {
+    background: rgba(255,255,255,0.05);
+    border-radius: 10px;
+    padding: 16px 20px;
+    border-left: 4px solid transparent;
+    font-size: 14px;
+  }
+  .review-item.r-correct { border-color: #4caf7d; }
+  .review-item.r-wrong   { border-color: #e57373; }
+  .review-item .ri-q { color: rgba(255,255,255,0.7); margin-bottom: 6px; line-height: 1.5; }
+  .review-item .ri-ans { font-weight: 600; }
+  .review-item.r-correct .ri-ans { color: #a8f0c6; }
+  .review-item.r-wrong   .ri-ans { color: #ffb3b3; }
+  .review-item .ri-correct-ans { color: rgba(255,255,255,0.45); font-size: 13px; margin-top: 4px; }
+
+  .retry-btn {
+    background: transparent;
+    border: 2px solid var(--gold);
+    color: var(--gold);
+    border-radius: 8px;
+    padding: 12px 32px;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: 'Source Sans 3', sans-serif;
+    cursor: pointer;
+    margin-top: 32px;
+    transition: background 0.2s, color 0.2s;
+  }
+  .retry-btn:hover { background: var(--gold); color: var(--navy); }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  .card { animation: fadeIn 0.35s ease; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="label">Econ / Finance · Lecture 6</div>
+  <h1>Banking &amp; Management of<br>Financial Institutions</h1>
+  <p>10 multiple-choice questions · one question at a time</p>
+</header>
+
+<div class="progress-wrap">
+  <div class="progress-info">
+    <span id="prog-text">Question 1 of 10</span>
+    <span id="prog-score">Score: 0</span>
+  </div>
+  <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+</div>
+
+<!-- Quiz card -->
+<div class="card" id="quiz-card">
+  <div class="q-number" id="q-number">Question 1 of 10</div>
+  <div class="q-text"  id="q-text"></div>
+  <div class="options" id="options"></div>
+  <div class="feedback" id="feedback"></div>
+  <div class="nav">
+    <button class="btn" id="next-btn" onclick="nextQuestion()">Next Question →</button>
+  </div>
+</div>
+
+<!-- Results -->
+<div class="results" id="results">
+  <div class="score-ring">
+    <div class="score-big" id="final-score">0</div>
+    <div class="score-label">out of 10</div>
+  </div>
+  <h2>Quiz Complete</h2>
+  <p id="results-msg"></p>
+  <div class="review" id="review"></div>
+  <button class="retry-btn" onclick="restart()">↺ Retry Quiz</button>
+</div>
+
+<script>
+const questions = [
+  {
+    q: "Which of the following items appear on the LIABILITY and EQUITY side of a commercial bank's balance sheet?",
+    options: ["Reserves, loans, and securities", "Checkable deposits, borrowings, and bank capital", "Cash items, physical capital, and interbank loans", "U.S. government securities, savings deposits, and reserves"],
+    answer: 1,
+    explain: "The liability and equity side includes checkable deposits, nontransaction deposits (savings, time deposits), borrowings, and bank capital (equity). Reserves, loans, and securities are assets."
+  },
+  {
+    q: "When a bank receives a cash deposit, what happens to its balance sheet?",
+    options: ["Loans increase, deposits decrease", "Vault cash increases and checkable deposits increase by the same amount", "Reserves decrease and deposits increase", "Securities increase and deposits decrease"],
+    answer: 1,
+    explain: "A cash deposit increases vault cash (reserves) on the asset side and checkable deposits on the liability side by an equal amount."
+  },
+  {
+    q: "Asset transformation in banking refers to:",
+    options: ["Converting foreign currency into domestic currency", "Selling liabilities with one set of characteristics and buying assets with different characteristics", "Moving assets from loans to securities", "Transferring bad assets off the balance sheet"],
+    answer: 1,
+    explain: "Asset transformation means the bank sells short-term liabilities (deposits) and uses the proceeds to buy long-term assets (loans) — often summarized as 'borrow short, lend long.'"
+  },
+  {
+    q: "If required reserves are 10% and a bank holds $20M in reserves against $100M in deposits, the bank:",
+    options: ["Has a reserve shortfall and must borrow immediately", "Has no excess reserves", "Holds excess reserves and can absorb a deposit outflow without restructuring", "Must immediately call in loans"],
+    answer: 2,
+    explain: "Required reserves = 10% × $100M = $10M. The bank holds $20M, so it has $10M in excess reserves — a buffer against deposit outflows."
+  },
+  {
+    q: "Which of the following is described as the MOST COSTLY way for a bank to acquire reserves after a deposit outflow?",
+    options: ["Selling securities in the open market", "Borrowing from the Federal Reserve at the discount rate", "Borrowing from other banks in the federal funds market", "Calling in (reducing) outstanding loans"],
+    answer: 3,
+    explain: "Reducing loans is the costliest option: it antagonizes customers, and other banks may only buy the loans at a substantial discount."
+  },
+  {
+    q: "The Return on Equity (ROE) for a bank is directly related to the Return on Assets (ROA) through the:",
+    options: ["Debt-to-equity ratio", "Capital adequacy ratio", "Equity multiplier (assets ÷ equity capital)", "Net interest margin"],
+    answer: 2,
+    explain: "ROE = ROA × Equity Multiplier. The equity multiplier equals total assets divided by equity capital, linking asset profitability to returns for shareholders."
+  },
+  {
+    q: "During the Global Financial Crisis, a 'capital crunch' led to a 'credit crunch' primarily because:",
+    options: ["Interest rates rose sharply, discouraging borrowing", "Losses on mortgage-backed securities reduced bank capital, forcing banks to tighten lending", "The Federal Reserve raised reserve requirements", "Checkable deposits surged, crowding out loans"],
+    answer: 1,
+    explain: "Huge losses on securities backed by residential mortgages eroded bank capital. Unable to raise new capital easily, banks tightened lending standards and reduced credit."
+  },
+  {
+    q: "Which of the following is an example of an OFF-BALANCE-SHEET activity?",
+    options: ["Holding U.S. Treasury securities", "Accepting savings deposits", "Generating fee income by servicing mortgage-backed securities", "Maintaining required reserves at the Federal Reserve"],
+    answer: 2,
+    explain: "Off-balance-sheet activities — like servicing mortgage-backed securities, loan sales, or trading in financial derivatives — generate fee income but do not appear directly as assets or liabilities."
+  },
+  {
+    q: "A bank has total assets of $200M and equity capital of $10M. Its net profit after taxes is $2M. What is the Return on Equity (ROE)?",
+    options: ["1%", "10%", "20%", "40%"],
+    answer: 2,
+    explain: "ROE = Net profit ÷ Equity capital = $2M ÷ $10M = 0.20 = 20%. You can also get there via: ROA = $2M ÷ $200M = 1%; Equity Multiplier = $200M ÷ $10M = 20; ROE = 1% × 20 = 20%."
+  },
+  {
+    q: "A bank has $150M in deposits and a 10% required reserve ratio. It currently holds $24M in reserves. How much in EXCESS reserves does it hold?",
+    options: ["$9M", "$24M", "$15M", "$6M"],
+    answer: 0,
+    explain: "Required reserves = 10% × $150M = $15M. Excess reserves = Total reserves − Required reserves = $24M − $15M = $9M."
+  }
+];
+
+let current = 0;
+let score = 0;
+let answered = [];
+let userAnswers = [];
+
+function renderQuestion() {
+  const q = questions[current];
+  document.getElementById('q-number').textContent = `Question ${current + 1} of ${questions.length}`;
+  document.getElementById('q-text').textContent = q.q;
+  document.getElementById('prog-text').textContent = `Question ${current + 1} of ${questions.length}`;
+  document.getElementById('prog-score').textContent = `Score: ${score}`;
+  document.getElementById('progress-fill').style.width = `${(current / questions.length) * 100}%`;
+
+  const optDiv = document.getElementById('options');
+  optDiv.innerHTML = '';
+  const labels = ['A', 'B', 'C', 'D'];
+  q.options.forEach((opt, i) => {
+    const el = document.createElement('div');
+    el.className = 'option';
+    el.innerHTML = `<span class="badge">${labels[i]}</span><span>${opt}</span>`;
+    el.onclick = () => selectAnswer(i);
+    optDiv.appendChild(el);
+  });
+
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('next-btn').className = 'btn';
+}
+
+function selectAnswer(idx) {
+  if (answered[current]) return;
+  answered[current] = true;
+  userAnswers[current] = idx;
+
+  const q = questions[current];
+  const opts = document.querySelectorAll('.option');
+  opts.forEach(o => o.classList.add('disabled'));
+
+  const fb = document.getElementById('feedback');
+  if (idx === q.answer) {
+    score++;
+    opts[idx].classList.add('correct');
+    fb.className = 'feedback correct-fb show';
+    fb.innerHTML = `<strong>✓ Correct!</strong> ${q.explain}`;
+  } else {
+    opts[idx].classList.add('wrong');
+    opts[q.answer].classList.add('correct');
+    fb.className = 'feedback wrong-fb show';
+    fb.innerHTML = `<strong>✗ Not quite.</strong> ${q.explain}`;
+  }
+
+  document.getElementById('prog-score').textContent = `Score: ${score}`;
+  document.getElementById('next-btn').className = 'btn show';
+  if (current === questions.length - 1) {
+    document.getElementById('next-btn').textContent = 'See Results →';
+  }
+}
+
+function nextQuestion() {
+  current++;
+  if (current >= questions.length) {
+    showResults();
+    return;
+  }
+  document.getElementById('quiz-card').style.animation = 'none';
+  requestAnimationFrame(() => {
+    document.getElementById('quiz-card').style.animation = 'fadeIn 0.35s ease';
+    renderQuestion();
+  });
+}
+
+function showResults() {
+  document.getElementById('quiz-card').style.display = 'none';
+  document.querySelector('.progress-wrap').style.display = 'none';
+
+  const res = document.getElementById('results');
+  res.classList.add('show');
+  document.getElementById('final-score').textContent = score;
+  document.getElementById('results-msg').textContent = `You answered ${score} out of ${questions.length} questions correctly.`;
+
+  const review = document.getElementById('review');
+  review.innerHTML = '';
+  const labels = ['A', 'B', 'C', 'D'];
+  questions.forEach((q, i) => {
+    const correct = userAnswers[i] === q.answer;
+    const div = document.createElement('div');
+    div.className = `review-item ${correct ? 'r-correct' : 'r-wrong'}`;
+    div.innerHTML = `
+      <div class="ri-q"><strong>Q${i+1}.</strong> ${q.q}</div>
+      <div class="ri-ans">${correct ? '✓' : '✗'} Your answer: ${labels[userAnswers[i]]} – ${q.options[userAnswers[i]]}</div>
+      ${!correct ? `<div class="ri-correct-ans">Correct: ${labels[q.answer]} – ${q.options[q.answer]}</div>` : ''}
+    `;
+    review.appendChild(div);
+  });
+}
+
+function restart() {
+  current = 0; score = 0; answered = []; userAnswers = [];
+  document.getElementById('results').classList.remove('show');
+  document.getElementById('quiz-card').style.display = '';
+  document.querySelector('.progress-wrap').style.display = '';
+  renderQuestion();
+}
+
+renderQuestion();
+</script>
+</body>
+</html>
